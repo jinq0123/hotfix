@@ -56,13 +56,18 @@ function M.hotfix_module(module_name)
     end
     M.log_debug("Hot fix module: " .. module_name)
 
-    local file_path = assert(package.searchpath(module_name, package.path))
-    local fp = assert(io.open(file_path))
-    local chunk = fp:read("*all")
-    fp:close()
+    local func
+    for _, loader in ipairs(package.searchers) do
+        func = loader(module_name)
+        if type(func) == "function" then
+            break
+        end
+    end
+    if not func then
+        M.log_error("Module not found: " .. module_name)
+        return nil
+    end
 
-    -- Load chunk.
-    local func = assert(load(chunk, '@'..file_path))
     local ok, obj = assert(pcall(func))
     if nil == obj then obj = true end  -- obj may be false
 
